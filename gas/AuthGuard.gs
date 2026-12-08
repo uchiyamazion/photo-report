@@ -36,6 +36,24 @@ function authorizeOnce() {
   Logger.log('承認OK。ACL_SHEET_ID=' + (id ? '設定あり' : '未設定（ALLOWED_EMAILSだけで動作）'));
 }
 
+// 診断用：エディタで関数 authDiagnose を選んで「実行」→「実行ログ」で、許可リストの状態を確認できる
+function authDiagnose() {
+  const p = PropertiesService.getScriptProperties();
+  Logger.log('ACL_SHEET_ID（許可シートのID）: ' + (p.getProperty('ACL_SHEET_ID') ? '設定あり' : '★未設定'));
+  Logger.log('ALLOWED_EMAILS（プロパティの許可）: ' + agListProp_('ALLOWED_EMAILS').join(', ') || '（なし）');
+  Logger.log('ADMIN_EMAILS（プロパティの管理者）: ' + (agListProp_('ADMIN_EMAILS').join(', ') || '（なし）'));
+  if (p.getProperty('ACL_SHEET_ID')) {
+    try {
+      const sh = agAclSheet_();
+      Logger.log('許可シート「' + sh.getParent().getName() + '」を開けました。登録 ' + Math.max(0, sh.getLastRow() - 1) + ' 件');
+      agAclRows_().forEach(r => Logger.log('  ・' + r.email + (r.role ? '（' + r.role + '）' : '')));
+    } catch (err) {
+      Logger.log('★許可シートを開けません（IDの間違い、またはこのGASの持ち主に共有されていない）: ' + err);
+    }
+  }
+  Logger.log('許可リストの合計: ' + agAllowed_().length + ' 件（0件だと全員が拒否されます）');
+}
+
 // ---------- 許可リスト ----------
 function agListProp_(name) {
   const v = PropertiesService.getScriptProperties().getProperty(name) || '';
